@@ -828,7 +828,11 @@ export default function SecureOrganizationApp() {
 
   function renderCalendar() {
     const calendarTasks = tasks.filter(task => task.due_date).sort((a, b) => a.due_date.localeCompare(b.due_date))
-    return <section className="rbac-card"><div className="rbac-card-heading"><div><h2>Task deadlines</h2><p>Scheduled work visible to your role.</p></div><button className="rbac-secondary" onClick={sendReminders}>Send reminders</button></div>{calendarTasks.map(task => <div className="rbac-deadline-row" key={task.id}><strong className={task.due_date < today && task.status !== 'Completed' ? 'rbac-overdue' : ''}>{dateLabel(task.due_date)}</strong><span>{task.title} · {task.status}</span><small>{memberById.get(task.assigned_to)?.profile.display_name || 'Unassigned'}</small></div>)}{!calendarTasks.length && <Empty>No tasks have deadlines.</Empty>}</section>
+    const unscheduledTasks = tasks.filter(task => !task.due_date).sort((a, b) => a.title.localeCompare(b.title))
+    return <div className="rbac-layout">
+      <section className="rbac-card rbac-span-full"><div className="rbac-card-heading"><div><h2>Task deadlines</h2><p>Scheduled work visible to your role.</p></div><button className="rbac-secondary" onClick={sendReminders}>Send reminders</button></div>{calendarTasks.map(task => <div className="rbac-deadline-row" key={task.id}><strong className={task.due_date < today && task.status !== 'Completed' ? 'rbac-overdue' : ''}>{dateLabel(task.due_date)}</strong><span>{task.title} · {task.status}</span><small>{memberById.get(task.assigned_to)?.profile.display_name || 'Unassigned'}</small></div>)}{!calendarTasks.length && <Empty>No scheduled tasks yet.</Empty>}</section>
+      <section className="rbac-card rbac-span-full"><div className="rbac-card-heading"><div><h2>Unscheduled work</h2><p>Tasks without a deadline stay here until a date is assigned.</p></div><span>{unscheduledTasks.length}</span></div>{unscheduledTasks.map(task => <div className="rbac-deadline-row" key={task.id}><strong>No deadline</strong><span>{task.title} · {task.status}</span><small>{memberById.get(task.assigned_to)?.profile.display_name || 'Unassigned'}</small></div>)}{!unscheduledTasks.length && <Empty>No unscheduled tasks.</Empty>}</section>
+    </div>
   }
 
   function renderAnalytics() {
@@ -880,7 +884,7 @@ export default function SecureOrganizationApp() {
     github: () => <GitHubLookup />,
   }
   const canViewSelectedPage = page === 'github' ? permissions.has('profile.edit') : canAccessPage(page, permissions)
-  const effectivePage = canViewSelectedPage ? page : pages[0]?.id || 'overview'
+  const effectivePage = page
   const activePage = pages.find(item => item.id === effectivePage)
   const currentTitle = activePage?.label || (effectivePage === 'github' ? 'GitHub' : 'Overview')
 
@@ -897,7 +901,9 @@ export default function SecureOrganizationApp() {
       <div className="rbac-page-heading"><div><p>{organizationName.toUpperCase()}</p><h1>{currentTitle}</h1><span>{roleNames[currentRole]} access · policy-enforced</span></div></div>
       {error && <p className="rbac-error rbac-global-message" role="alert">{error}</p>}
       {message && <p className="rbac-notice rbac-global-message" role="status">{message}</p>}
-      {pageContent[effectivePage]?.()}
+      {canViewSelectedPage
+        ? pageContent[effectivePage]?.()
+        : <section className="rbac-card rbac-access-denied" role="alert"><h2>Access restricted</h2><p>Your current organization role does not have permission to view this page. If you think this is a mistake, contact your organization administrator.</p><button className="rbac-primary" onClick={() => setPage(pages[0]?.id || 'overview')}>Return to an available page</button></section>}
       <footer className="rbac-footer">DEVFLOW · ORGANIZATION WORKSPACE · ROW-LEVEL SECURITY</footer>
     </main>
   </div>
