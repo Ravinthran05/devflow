@@ -1,0 +1,4 @@
+project_id = "devflow"
+
+[functions.invite-member]
+verify_jwt = true
